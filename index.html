@@ -6,15 +6,15 @@
 <title>À voix haute</title>
 <meta name="description" content="Mes livres, lus à voix haute.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0e2a47">
+<meta name="theme-color" content="#0f1117">
 <script>
 (function(){var h=document.documentElement,l=function(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},q=matchMedia('(prefers-color-scheme:dark)');
-window.apparence=function(){var m=l('mode','auto');h.dataset.theme=l('theme','ocean');h.dataset.mode=m==='auto'?(q.matches?'sombre':'clair'):m;h.style.setProperty('--corps',l('corps',19)+'px')};apparence();q.addEventListener&&q.addEventListener('change',apparence)})();
+window.apparence=function(){var m=l('mode2','sombre');h.dataset.theme=l('teinte','azur');h.dataset.mode=m==='auto'?(q.matches?'sombre':'clair'):m;h.style.setProperty('--corps',l('corps',19)+'px');var t=document.querySelector('meta[name=theme-color]');if(t)t.content=h.dataset.mode==='sombre'?'#0f1117':'#f3f5fa'};apparence();q.addEventListener&&q.addEventListener('change',apparence)})();
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <svg hidden>
@@ -25,22 +25,29 @@ window.apparence=function(){var m=l('mode','auto');h.dataset.theme=l('theme','oc
   <symbol id="i-retour" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" class="t"/></symbol>
   <symbol id="i-signet" viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4.5L6 20z" class="t"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" class="t"/></symbol>
+  <symbol id="i-loupe" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" class="t"/><path d="M15.5 15.5L21 21" class="t"/></symbol>
+  <symbol id="i-fichier" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5" class="t"/></symbol>
+  <symbol id="i-texte" viewBox="0 0 24 24"><path d="M4 6h16M4 11h16M4 16h9M17 14v6M15 14h4M15 20h4" class="t"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z" class="t"/><circle cx="12" cy="13" r="3.5" class="t"/></symbol>
+  <symbol id="i-lien" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" class="t"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" class="t"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><path d="M3 5h18v11H3zM10 8.5v4l3.5-2zM5 20h14" class="t"/></symbol>
 </svg>
 
 <main id="biblio">
-  <header class="tete"><h1>À voix haute</h1><button class="rond aa" data-apparence aria-label="Apparence">Aa</button></header>
+  <header class="tete"><h1>Bibliothèque</h1><div class="outils"><button class="rond" id="b-cherche" aria-label="Chercher" aria-expanded="false" hidden><svg><use href="#i-loupe"/></svg></button><button class="rond aa" data-apparence aria-label="Apparence">Aa</button></div></header>
+  <input type="search" id="cherche" class="champ" placeholder="Titre ou auteur" aria-label="Chercher un livre" hidden>
+  <section id="mes-livres" hidden>
+    <div class="tris" role="group" aria-label="Catégories"><button data-tri="tous">Tous</button><button data-tri="neuf">À commencer</button><button data-tri="cours">Continuer</button><button data-tri="fini">Terminé</button></div>
+    <div id="rayon" role="list"></div>
+  </section>
   <p id="etat" class="etat" role="status" hidden></p>
-  <section id="reprendre" hidden></section>
   <section id="vide" class="vide" hidden>
     <h2>Ajoute ton premier livre</h2>
-    <p>EPUB, PDF, Word ou texte : l’application le lit avec la voix de ton choix. Tu peux aussi ajouter des livres audio MP3 que tu as déjà.</p>
-    <div class="actions"><button class="bouton fort" id="ouvrir2">Choisir un fichier</button><button class="bouton" id="essai">Essayer avec un court texte</button></div>
-  </section>
-  <section id="mes-livres" hidden>
-    <div class="tete2"><h2>Mes livres</h2><div class="actions"><button class="bouton" id="coller">Coller un texte</button><button class="bouton fort" id="ouvrir"><svg><use href="#i-plus"/></svg>Ajouter</button></div></div>
-    <div id="rayon" class="rayon"></div>
+    <p>Fichier, texte collé, photo de page, article web : l’application le lit avec la voix de ton choix. Tu peux aussi ajouter tes livres audio MP3.</p>
+    <div class="actions"><button class="bouton fort" id="ouvrir2">Ajouter</button><button class="bouton" id="essai">Essayer avec un court texte</button></div>
   </section>
   <p class="pied" id="pied"></p>
+  <button id="ouvrir" aria-label="Ajouter un livre" hidden><svg><use href="#i-plus"/></svg></button>
 </main>
 
 <main id="lecteur" data-vue="texte" hidden>
@@ -76,8 +83,8 @@ window.apparence=function(){var m=l('mode','auto');h.dataset.theme=l('theme','oc
 
 <dialog id="d"><div class="feuille"><header><h2 id="d-titre"></h2><button class="lien" id="d-fermer">Fermer</button></header><div id="d-corps"></div></div></dialog>
 <div id="bulle" role="status" hidden></div>
-<input type="file" id="fichier" multiple hidden accept=".epub,.pdf,.docx,.txt,.md,.html,.htm,.mp3,.m4a,.m4b,.ogg,.wav,.avh,audio/*">
+<input type="file" id="fichier" multiple hidden accept=".epub,.pdf,.docx,.txt,.md,.html,.htm,.mp3,.m4a,.m4b,.ogg,.wav,.avh,.srt,.vtt,audio/*">
 <audio id="son" preload="auto"></audio>
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>

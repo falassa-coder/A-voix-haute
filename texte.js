@@ -213,9 +213,9 @@ async function docx(fichier) {
 }
 
 export function texteBrut(s) {
-  s = s.replace(/\r\n?/g, '\n').replace(/^\ufeff/, '');
+  s = s.replace(/\r\n?/g, '\n').replace(/^\ufeff/, '').replace(/^(#{1,4} .+)\n(?!\n)/gm, '$1\n\n');
   const paras = /\n\s*\n/.test(s) ? s.split(/\n\s*\n/) : s.split('\n');
-  return decouper(paras.map((t) => ({ t: net(t.replace(/(\p{L})-\n(\p{Ll})/gu, '$1$2').replace(/\n/g, ' ')) })).filter((b) => /[\p{L}\p{N}]/u.test(b.t)), 'Texte');
+  return decouper(paras.map((t) => ({ t: net(t.replace(/(\p{L})-\n(\p{Ll})/gu, '$1$2').replace(/\n/g, ' ')) })).map((b) => (/^#{1,4} /.test(b.t) ? { t: b.t.replace(/^#+ /, ''), h: true } : b)).filter((b) => /[\p{L}\p{N}]/u.test(b.t)), 'Texte');
 }
 
 export async function importer(fichier, progres) {
@@ -229,6 +229,7 @@ export async function importer(fichier, progres) {
     const o = await fichier.arrayBuffer(); let s;
     try { s = new TextDecoder('utf-8', { fatal: true }).decode(o); } catch (e) { s = new TextDecoder('windows-1252').decode(o); }
     r = { chapitres: texteBrut(s) };
+  } else if (ext === 'srt' || ext === 'vtt') { r = { chapitres: texteBrut((await import('./ajout.js?v=5')).nettoyerTranscription(await fichier.text())) };
   } else if (ext === 'html' || ext === 'htm') r = { chapitres: decouper(blocsHtml(new DOMParser().parseFromString(await fichier.text(), 'text/html').body), 'Texte') };
   else throw new Error(/^(azw3?|kfx|mobi)$/.test(ext) ? 'Les fichiers Kindle ne sont pas lisibles ici. Utilise une version EPUB sans protection.' : `Format .${ext} non pris en charge. Formats acceptés : EPUB, PDF, Word (.docx), TXT, MP3.`);
   if (!r.chapitres.length) throw new Error('Aucun texte trouvé dans ce fichier.');
