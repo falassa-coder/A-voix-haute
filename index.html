@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>À voix haute</title>
+<meta name="description" content="Mes livres, lus à voix haute.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9eeeb">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1a17">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" fill="currentColor"/></symbol>
+  <symbol id="i-prec" viewBox="0 0 24 24"><path d="M6 5h2v14H6zM19 5v14L9 12z" fill="currentColor"/></symbol>
+  <symbol id="i-suiv" viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM5 5v14l10-7z" fill="currentColor"/></symbol>
+  <symbol id="i-retour" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" class="t"/></symbol>
+  <symbol id="i-liste" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10" class="t"/></symbol>
+  <symbol id="i-signet" viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4.5L6 20z" class="t"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" class="t"/></symbol>
+  <symbol id="i-options" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" class="t" style="stroke-width:3"/></symbol>
+</svg>
+
+<main id="biblio">
+  <header class="tete"><h1>À voix haute</h1><div class="actions"><button class="bouton" id="coller">Coller un texte</button><button class="bouton fort" id="ouvrir"><svg><use href="#i-plus"/></svg>Ajouter un livre</button></div></header>
+  <p id="etat" class="etat" role="status" hidden></p>
+  <div id="rayon" class="rayon"></div>
+  <section id="vide" class="vide" hidden>
+    <h2>Ajoute ton premier livre</h2>
+    <p>EPUB, PDF, Word ou texte : l’application le lit avec la voix de ton choix. Tu peux aussi ajouter des livres audio MP3 que tu as déjà.</p>
+    <div class="actions"><button class="bouton fort" id="ouvrir2">Choisir un fichier</button><button class="bouton" id="essai">Essayer avec un court texte</button></div>
+  </section>
+  <p class="pied" id="pied"></p>
+</main>
+
+<main id="lecteur" hidden>
+  <aside id="cote"><div class="chapitres"></div></aside>
+  <div class="page">
+    <header class="barre">
+      <button class="rond" id="fermer" aria-label="Retour à la bibliothèque"><svg><use href="#i-retour"/></svg></button>
+      <div class="titres"><b id="l-titre"></b><span id="l-sous"></span></div>
+      <button class="rond" id="b-options" aria-label="Options du livre"><svg><use href="#i-options"/></svg></button>
+    </header>
+    <div id="alerte" class="etat" role="status" hidden></div>
+    <article id="texte"></article>
+  </div>
+  <footer class="commandes">
+    <div class="ligne"><span id="t-pos">0:00</span><input type="range" id="curseur" min="0" max="1000" value="0" aria-label="Position dans le chapitre"><span id="t-reste">0:00</span></div>
+    <div class="ligne boutons">
+      <button class="rond" id="b-chap" aria-label="Chapitres et marque-pages"><svg><use href="#i-liste"/></svg></button>
+      <button class="rond" id="b-prec" aria-label="Chapitre précédent"><svg><use href="#i-prec"/></svg></button>
+      <button class="rond saut" id="b-moins" aria-label="Reculer de 15 secondes">−15</button>
+      <button class="lire" id="b-lire" aria-label="Lire"><svg><use href="#i-play"/></svg></button>
+      <button class="rond saut" id="b-plus" aria-label="Avancer de 30 secondes">+30</button>
+      <button class="rond" id="b-suiv" aria-label="Chapitre suivant"><svg><use href="#i-suiv"/></svg></button>
+      <button class="rond" id="b-signet" aria-label="Ajouter un marque-page"><svg><use href="#i-signet"/></svg></button>
+    </div>
+    <div class="ligne reglages"><button class="puce" id="b-voix">Voix</button><button class="puce" id="b-vitesse">1×</button><button class="puce" id="b-minuterie">Minuterie</button></div>
+  </footer>
+</main>
+
+<dialog id="d"><div class="feuille"><header><h2 id="d-titre"></h2><button class="lien" id="d-fermer">Fermer</button></header><div id="d-corps"></div></div></dialog>
+<div id="bulle" role="status" hidden></div>
+<input type="file" id="fichier" multiple hidden accept=".epub,.pdf,.docx,.txt,.md,.html,.htm,.mp3,.m4a,.m4b,.ogg,.wav,.avh,audio/*">
+<audio id="son" preload="auto"></audio>
+<script type="module" src="app.js"></script>
+</body>
+</html>
