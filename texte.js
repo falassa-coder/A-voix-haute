@@ -1,7 +1,7 @@
 // Import des livres et préparation du texte pour la voix.
 // Un chapitre = { titre, blocs: [{ t: texte, h: true si titre }] }
 const net = (s) => s.replace(/\u00ad|\u200b/g, '').replace(/[\s\u00a0\u202f]+/g, ' ').trim();
-const RE_CHAP = /^\s*((chapitre|livre|partie|tome|acte|prologue|épilogue|préface|introduction|conclusion|avant-propos|chapter)\b.{0,80}|[IVXLC]{1,7}\.?)\s*$/i;
+const RE_CHAP = /^\s*((chapitre|livre|partie|tome|acte|chapter)\s+(\d{1,3}|[ivxlc]{1,7}|premier|première|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)(?![\p{L}\p{N}]).{0,80}|(première|deuxième|troisième|quatrième|cinquième|seconde)\s+partie(\s*[:.–—-].{0,80})?|(prologue|épilogue|préface|introduction|conclusion|avant-propos|postface|remerciements|dédicace)(\s*[:.–—-].{0,80})?|[IVXLC]{1,7}\.?)\s*$/iu;
 
 // Charge une bibliothèque à la demande : fichier du site, sinon copie publique en ligne
 const LIBS = {
@@ -38,6 +38,7 @@ function blocsHtml(racine, ancres = new Map()) {
     if (n.nodeType !== 1) return;
     const nom = n.tagName.toUpperCase();
     if (SAUTE.has(nom)) return;
+    if (nom === 'A' && /^#_Toc/.test(n.getAttribute('href') || '')) return; // sommaire Word
     if (nom === 'BR') { courant += ' '; return; }
     if (nom === 'SUP' && /^[\s\d*\[\]()]+$/.test(n.textContent)) return; // appels de note
     const bloc = BLOCS.has(nom);
@@ -51,7 +52,16 @@ function blocsHtml(racine, ancres = new Map()) {
   return blocs;
 }
 
+// Enlève le sommaire imprimé (« Chapitre 3 ...... 41 »), qui créait de faux chapitres vides
+function sansSommaire(blocs) {
+  const pts = (b) => /(\.{3,}|…{2,}|(\. ){3,})\s*\d{1,4}$/.test(b.t), num = (b) => b.t.length < 110 && /\D\d{1,4}$/.test(b.t);
+  const garde = blocs.map((b) => !pts(b));
+  for (let i = 0; i < blocs.length;) { let j = i; while (j < blocs.length && num(blocs[j]) && !/^\s*(chapitre|partie|livre|tome|acte)\s+\d+$/i.test(blocs[j].t)) j++; if (j - i >= 4) for (let k = i; k < j; k++) garde[k] = false; i = Math.max(j, i + 1); }
+  return blocs.filter((b, i) => garde[i] && !(/^(sommaire|table des matières)$/i.test(b.t)));
+}
+
 function decouper(blocs, titreDefaut) {
+  blocs = sansSommaire(blocs);
   // chapitres d'après les titres, sinon par tranches
   const chaps = [];
   for (const b of blocs) {
@@ -275,13 +285,13 @@ export function aDire(t) {
   return out;
 }
 
-// Phrases d'un chapitre, regroupées en « parties » (un fichier audio par partie, environ une minute)
-export function structurer(chap) {
+// Phrases d'un chapitre, regroupées en « parties » (un fichier audio par partie, environ 20 secondes)
+export function structurer(chap, fin = 2) {
   const ph = [];
   chap.blocs.forEach((b, bi) => { const l = b.h ? [b.t] : phrases(b.t); l.forEach((t, i) => ph.push({ t, b: bi, h: !!b.h, pause: b.h ? 0.9 : i === l.length - 1 ? 0.6 : 0.3 })); });
   const parties = []; let c = null;
   ph.forEach((p, i) => {
-    const max = parties.length <= 1 ? 260 : 900;
+    const max = fin === 1 ? (parties.length <= 1 ? 260 : 900) : parties.length <= 1 ? 180 : 340; // parties courtes : la lecture démarre vite
     if (!c || (c.car && c.car + p.t.length > max)) { c = { de: i, a: i, car: 0 }; parties.push(c); }
     c.a = i + 1; c.car += p.t.length; p.partie = parties.length - 1;
   });
