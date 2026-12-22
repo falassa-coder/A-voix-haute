@@ -3,10 +3,10 @@
 const net = (s) => s.replace(/\u00ad|\u200b/g, '').replace(/[\s\u00a0\u202f]+/g, ' ').trim();
 const RE_CHAP = /^\s*((chapitre|livre|partie|tome|acte|prologue|épilogue|préface|introduction|conclusion|avant-propos|chapter)\b.{0,80}|[IVXLC]{1,7}\.?)\s*$/i;
 
-// Charge une bibliothèque à la demande : fichier du dossier `moteur`, sinon copie publique en ligne
+// Charge une bibliothèque à la demande : fichier du site, sinon copie publique en ligne
 const LIBS = {
-  mammoth: ['./moteur/mammoth.browser.min.js', 'https://cdn.jsdelivr.net/npm/mammoth@1.13.1/mammoth.browser.min.js'],
-  JSZip: ['./moteur/jszip.min.js', 'https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js'],
+  mammoth: ['./mammoth.browser.min.js', 'https://cdn.jsdelivr.net/npm/mammoth@1.13.1/mammoth.browser.min.js'],
+  JSZip: ['./jszip.min.js', 'https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js'],
 };
 const enCours = {};
 function script(nom) {
@@ -145,8 +145,8 @@ async function epub(fichier) {
 }
 
 async function pdf(fichier, progres) {
-  const lib = await import('./moteur/pdf.min.mjs');
-  lib.GlobalWorkerOptions.workerSrc = new URL('./moteur/pdf.worker.min.mjs', location.href).href;
+  const lib = await import('./pdf.min.mjs');
+  lib.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.min.mjs', location.href).href;
   let doc;
   try { doc = await lib.getDocument({ data: new Uint8Array(await fichier.arrayBuffer()), isEvalSupported: false }).promise; }
   catch (e) { throw new Error(e.name === 'PasswordException' ? 'Ce PDF est protégé par un mot de passe.' : 'Ce PDF n’a pas pu être ouvert.'); }

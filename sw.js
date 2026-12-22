@@ -1,14 +1,14 @@
 // Fonctionnement hors connexion + en-têtes qui autorisent le calcul sur plusieurs cœurs
-const V = 'app-v1';
+const V = 'app-v2';
 const FICHIERS = ['./', 'index.html', 'style.css', 'app.js', 'base.js', 'texte.js', 'voix.js', 'tts-worker.js', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png',
-  ...['literata.woff2', 'jszip.min.js', 'mammoth.browser.min.js', 'pdf.min.mjs', 'pdf.worker.min.mjs', 'lamejs.mjs', 'ort.wasm.min.mjs', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm', 'piper_phonemize.mjs', 'piper_phonemize.wasm', 'piper_phonemize.data'].map((f) => 'moteur/' + f)];
+  ...['literata.woff2', 'jszip.min.js', 'mammoth.browser.min.js', 'pdf.min.mjs', 'pdf.worker.min.mjs', 'lamejs.mjs', 'ort.wasm.min.mjs', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm', 'piper_phonemize.mjs', 'piper_phonemize.wasm', 'piper_phonemize.data']];
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(V).then((c) => c.addAll(FICHIERS))); });
 self.addEventListener('activate', (e) => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('app-') && k !== V) await caches.delete(k); await self.clients.claim(); })()));
 const isoler = (r) => { if (!r || r.status === 0) return r; const h = new Headers(r.headers); h.set('Cross-Origin-Opener-Policy', 'same-origin'); h.set('Cross-Origin-Embedder-Policy', 'require-corp'); h.set('Cross-Origin-Resource-Policy', 'same-origin'); return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h }); };
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin || !u.pathname.startsWith(new URL('./', location.href).pathname)) return;
-  const gros = u.pathname.includes('/moteur/');
+  const gros = /\.(mjs|wasm|data|woff2|min\.js)$/.test(u.pathname);
   e.respondWith((async () => {
     const c = await caches.open(V), dep = await c.match(e.request, { ignoreSearch: true });
     if (gros && dep) return isoler(dep);

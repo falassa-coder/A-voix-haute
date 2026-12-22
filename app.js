@@ -369,7 +369,7 @@ async function biblio() {
     const h = [...l.titre].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7); const g = el('span'); g.style.width = p + '%'; const cv = el('div', { cl: 'couv' }, el('b', {}, l.titre), el('i', {}, l.auteur || '')); cv.style.background = TEINTES[h % TEINTES.length];
     return el('button', { cl: 'livre', 'aria-label': 'Ouvrir ' + l.titre, clic: () => ouvrirLivre(l.id) }, cv, el('div', { cl: 'jauge' }, g), el('small', {}, l.fini ? 'Terminé' : l.vu && (l.pos.c || l.pos.s || l.pos.t) ? `Chapitre ${l.pos.c + 1} sur ${l.chapitres.length}` : 'Environ ' + dureeMots(l.genre === 'audio' ? tot : tot / CPS)));
   }));
-  try { const e = await navigator.storage.estimate(); $('#pied').textContent = ls.length ? `Tes livres restent sur cet appareil. Espace utilisé : ${octets(e.usage)}.` : ''; } catch (e) { /* facultatif */ }
+  try { const e = await navigator.storage.estimate(); $('#pied').textContent = (ls.length ? `Tes livres restent sur cet appareil. Espace utilisé : ${octets(e.usage)}. ` : '') + 'Version 2'; } catch (e) { /* facultatif */ }
 }
 const etat = (t) => { const e = $('#etat'); e.hidden = !t; e.textContent = t || ''; };
 const nouvelId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);

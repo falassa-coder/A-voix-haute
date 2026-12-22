@@ -1,10 +1,10 @@
 // Synthèse vocale dans un fil séparé : texte -> phonèmes -> voix neuronale -> MP3
-import * as ort from './moteur/ort.wasm.min.mjs';
-import creerPhonemes from './moteur/piper_phonemize.mjs';
-import { Mp3Encoder } from './moteur/lamejs.mjs';
+import * as ort from './ort.wasm.min.mjs';
+import creerPhonemes from './piper_phonemize.mjs';
+import { Mp3Encoder } from './lamejs.mjs';
 import { voixParId, CACHE_VOIX } from './voix.js';
 
-ort.env.wasm.wasmPaths = new URL('./moteur/', self.location.href).href;
+ort.env.wasm.wasmPaths = new URL('./', self.location.href).href;
 ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 2) - 1)) : 1;
 ort.env.logLevel = 'error';
 
@@ -42,7 +42,7 @@ async function chargerVoix(id) {
   if (!phon) {
     phon = await creerPhonemes({
       print: (l) => lignes.push(l), printErr: () => {},
-      locateFile: (u) => new URL('./moteur/' + u.split('/').pop(), self.location.href).href,
+      locateFile: (u) => new URL('./' + u.split('/').pop(), self.location.href).href,
     });
   }
   if (charge.url === v.urls[0]) return v;
