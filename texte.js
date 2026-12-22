@@ -3,11 +3,24 @@
 const net = (s) => s.replace(/\u00ad|\u200b/g, '').replace(/[\s\u00a0\u202f]+/g, ' ').trim();
 const RE_CHAP = /^\s*((chapitre|livre|partie|tome|acte|prologue|épilogue|préface|introduction|conclusion|avant-propos|chapter)\b.{0,80}|[IVXLC]{1,7}\.?)\s*$/i;
 
-function script(src) {
-  return new Promise((ok, ko) => {
-    if (document.querySelector(`script[src="${src}"]`)) return ok();
-    const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => ko(new Error('Fichier manquant : ' + src)); document.head.append(s);
-  });
+// Charge une bibliothèque à la demande : fichier du dossier `moteur`, sinon copie publique en ligne
+const LIBS = {
+  mammoth: ['./moteur/mammoth.browser.min.js', 'https://cdn.jsdelivr.net/npm/mammoth@1.13.1/mammoth.browser.min.js'],
+  JSZip: ['./moteur/jszip.min.js', 'https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js'],
+};
+const enCours = {};
+function script(nom) {
+  if (globalThis[nom]) return Promise.resolve();
+  return (enCours[nom] ||= (async () => {
+    for (const src of LIBS[nom]) {
+      await new Promise((fini) => {
+        const s = document.createElement('script'); s.src = src; if (/^https/.test(src)) s.crossOrigin = 'anonymous';
+        s.onload = fini; s.onerror = () => { s.remove(); fini(); }; document.head.append(s);
+      });
+      if (globalThis[nom]) return;
+    }
+    throw new Error(`le fichier ${LIBS[nom][0].slice(2)} est introuvable sur ton site. Vérifie qu’il est bien dans le dépôt GitHub, puis réessaie.`);
+  })().finally(() => delete enCours[nom]));
 }
 
 const BLOCS = new Set('P DIV H1 H2 H3 H4 H5 H6 LI BLOCKQUOTE SECTION ARTICLE BODY MAIN UL OL DL DT DD PRE TABLE TBODY TR HEADER FOOTER ASIDE CENTER FIGURE'.split(' '));
@@ -69,7 +82,7 @@ function resoudre(base, rel) {
 }
 
 async function epub(fichier) {
-  await script('./moteur/jszip.min.js');
+  await script('JSZip');
   const zip = await JSZip.loadAsync(fichier);
   const lire = async (p) => { const f = zip.file(p); return f ? f.async('string') : null; };
   const chiffre = await lire('META-INF/encryption.xml');
@@ -184,7 +197,7 @@ async function pdf(fichier, progres) {
 }
 
 async function docx(fichier) {
-  await script('./moteur/mammoth.browser.min.js');
+  await script('mammoth');
   const { value } = await mammoth.convertToHtml({ arrayBuffer: await fichier.arrayBuffer() });
   return { titre: '', auteur: '', chapitres: decouper(blocsHtml(new DOMParser().parseFromString(value, 'text/html').body), 'Texte') };
 }
