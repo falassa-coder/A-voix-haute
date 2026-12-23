@@ -14,7 +14,7 @@ window.apparence=function(){var m=l('mode2','sombre');h.dataset.theme=l('teinte'
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <svg hidden>
@@ -25,6 +25,8 @@ window.apparence=function(){var m=l('mode2','sombre');h.dataset.theme=l('teinte'
   <symbol id="i-retour" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" class="t"/></symbol>
   <symbol id="i-signet" viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4.5L6 20z" class="t"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" class="t"/></symbol>
+  <symbol id="i-livres" viewBox="0 0 24 24"><path d="M4 4h4v16H4zM8 4h5v16H8zM14.5 5.2l3.8-1 3 14.6-3.9 1z" class="t"/></symbol>
+  <symbol id="i-boussole" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" class="t"/><path d="M15.5 8.5l-2 5-5 2 2-5z" class="t"/></symbol>
   <symbol id="i-loupe" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" class="t"/><path d="M15.5 15.5L21 21" class="t"/></symbol>
   <symbol id="i-fichier" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5" class="t"/></symbol>
   <symbol id="i-texte" viewBox="0 0 24 24"><path d="M4 6h16M4 11h16M4 16h9M17 14v6M15 14h4M15 20h4" class="t"/></symbol>
@@ -34,8 +36,14 @@ window.apparence=function(){var m=l('mode2','sombre');h.dataset.theme=l('teinte'
 </svg>
 
 <main id="biblio">
-  <header class="tete"><h1>Bibliothèque</h1><div class="outils"><button class="rond" id="b-cherche" aria-label="Chercher" aria-expanded="false" hidden><svg><use href="#i-loupe"/></svg></button><button class="rond aa" data-apparence aria-label="Apparence">Aa</button></div></header>
+  <header class="tete"><h1 id="titre-page">Bibliothèque</h1><div class="outils"><button class="rond" id="b-cherche" aria-label="Chercher" aria-expanded="false" hidden><svg><use href="#i-loupe"/></svg></button><button class="rond aa" data-apparence aria-label="Apparence">Aa</button></div></header>
   <input type="search" id="cherche" class="champ" placeholder="Titre ou auteur" aria-label="Chercher un livre" hidden>
+  <section id="explorer" hidden>
+    <p class="intro">Des classiques gratuits, libres de droits. Un livre ajouté reste disponible sans connexion.</p>
+    <div id="collection"></div>
+    <div class="voixvraies"><h2>Lus par de vraies voix</h2><p>Ces sites proposent des livres audio gratuits. Télécharge les MP3, puis ajoute-les avec le bouton +.</p><div class="actions"><a class="bouton" href="https://www.litteratureaudio.com" target="_blank" rel="noopener">Litteratureaudio.com</a><a class="bouton" href="https://librivox.org" target="_blank" rel="noopener">LibriVox</a></div></div>
+    <p class="pied">Textes : Project Gutenberg et corpus ELTeC. Il peut rester quelques coquilles.</p>
+  </section>
   <section id="mes-livres" hidden>
     <div class="tris" role="group" aria-label="Catégories"><button data-tri="tous">Tous</button><button data-tri="neuf">À commencer</button><button data-tri="cours">Continuer</button><button data-tri="fini">Terminé</button></div>
     <div id="rayon" role="list"></div>
@@ -47,7 +55,7 @@ window.apparence=function(){var m=l('mode2','sombre');h.dataset.theme=l('teinte'
     <div class="actions"><button class="bouton fort" id="ouvrir2">Ajouter</button><button class="bouton" id="essai">Essayer avec un court texte</button></div>
   </section>
   <p class="pied" id="pied"></p>
-  <button id="ouvrir" aria-label="Ajouter un livre" hidden><svg><use href="#i-plus"/></svg></button>
+  <nav class="bas" aria-label="Navigation"><div><button data-place="biblio"><svg><use href="#i-livres"/></svg>Bibliothèque</button><button data-place="explorer"><svg><use href="#i-boussole"/></svg>Explorer</button></div><button id="ouvrir" aria-label="Ajouter un livre"><svg><use href="#i-plus"/></svg></button></nav>
 </main>
 
 <main id="lecteur" data-vue="texte" hidden>
@@ -85,6 +93,6 @@ window.apparence=function(){var m=l('mode2','sombre');h.dataset.theme=l('teinte'
 <div id="bulle" role="status" hidden></div>
 <input type="file" id="fichier" multiple hidden accept=".epub,.pdf,.docx,.txt,.md,.html,.htm,.mp3,.m4a,.m4b,.ogg,.wav,.avh,.srt,.vtt,audio/*">
 <audio id="son" preload="auto"></audio>
-<script type="module" src="app.js?v=5"></script>
+<script type="module" src="app.js?v=6"></script>
 </body>
 </html>

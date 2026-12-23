@@ -229,7 +229,7 @@ export async function importer(fichier, progres) {
     const o = await fichier.arrayBuffer(); let s;
     try { s = new TextDecoder('utf-8', { fatal: true }).decode(o); } catch (e) { s = new TextDecoder('windows-1252').decode(o); }
     r = { chapitres: texteBrut(s) };
-  } else if (ext === 'srt' || ext === 'vtt') { r = { chapitres: texteBrut((await import('./ajout.js?v=5')).nettoyerTranscription(await fichier.text())) };
+  } else if (ext === 'srt' || ext === 'vtt') { r = { chapitres: texteBrut((await import('./ajout.js?v=6')).nettoyerTranscription(await fichier.text())) };
   } else if (ext === 'html' || ext === 'htm') r = { chapitres: decouper(blocsHtml(new DOMParser().parseFromString(await fichier.text(), 'text/html').body), 'Texte') };
   else throw new Error(/^(azw3?|kfx|mobi)$/.test(ext) ? 'Les fichiers Kindle ne sont pas lisibles ici. Utilise une version EPUB sans protection.' : `Format .${ext} non pris en charge. Formats acceptés : EPUB, PDF, Word (.docx), TXT, MP3.`);
   if (!r.chapitres.length) throw new Error('Aucun texte trouvé dans ce fichier.');

@@ -1,7 +1,8 @@
-import * as B from './base.js?v=5';
-import { importer, structurer, aDire, texteBrut } from './texte.js?v=5';
-import * as A from './ajout.js?v=5';
-import { VOIX, voixParId, CACHE_VOIX } from './voix.js?v=5';
+import * as B from './base.js?v=6';
+import { importer, structurer, aDire, texteBrut } from './texte.js?v=6';
+import { CLASSIQUES, RAYONS, lireClassique } from './explorer.js?v=6';
+import * as A from './ajout.js?v=6';
+import { VOIX, voixParId, CACHE_VOIX } from './voix.js?v=6';
 
 const $ = (s) => document.querySelector(s);
 const el = (n, a = {}, ...e) => { const x = document.createElement(n); for (const k in a) k === 'clic' ? x.addEventListener('click', a[k]) : k === 'cl' ? (x.className = a[k]) : x.setAttribute(k, a[k]); x.append(...e.filter((y) => y != null && y !== false)); return x; };
@@ -35,7 +36,7 @@ const SILENCE = (() => { const n = 8000, b = new DataView(new ArrayBuffer(44 + n
 let ouvrier, nJob = 0; const attend = new Map(); let occupe = null, vitesseCalcul = pref.get('calcul', null);
 function envoyer(m) {
   if (!ouvrier) {
-    ouvrier = new Worker('./tts-worker.js?v=5', { type: 'module' });
+    ouvrier = new Worker('./tts-worker.js?v=6', { type: 'module' });
     ouvrier.onmessage = ({ data }) => {
       if (data.type === 'telechargement') return surTelechargement(data);
       const a = attend.get(data.id); if (!a) return; attend.delete(data.id);
@@ -418,12 +419,38 @@ async function biblio() {
   document.title = 'À voix haute'; $('#lecteur').hidden = true; $('#biblio').hidden = false;
   const ls = (await B.tous('livres')).sort((a, b) => (b.vu || b.ajout) - (a.vu || a.ajout));
   for (const l of ls) if (!l.type) { const f = l.genre === 'audio' ? null : await B.get('fichiers', l.id); l.type = l.genre === 'audio' ? 'Livre audio' : f ? typeDe(f.nom) : 'Texte'; await B.put('livres', l.id, l); }
-  $('#vide').hidden = ls.length > 0; $('#mes-livres').hidden = $('#ouvrir').hidden = $('#b-cherche').hidden = !ls.length;
-  livres = ls; rayon();
+  livres = ls; onglet(place);
   let garde = false, poids = ''; try { garde = await navigator.storage.persisted(); if (!garde && ls.length) garde = await navigator.storage.persist(); poids = ` Espace utilisé : ${octets((await navigator.storage.estimate()).usage)}.`; } catch (e) { /* facultatif */ }
-  $('#pied').textContent = (ls.length ? (garde ? 'Tes livres sont conservés sur cet appareil jusqu’à ce que tu les supprimes.' : 'Tes livres sont conservés sur cet appareil. Pour que le navigateur ne les efface jamais de lui-même, ajoute l’application à l’écran d’accueil.') + poids : '') + ' Version 5';
+  $('#pied').textContent = (ls.length ? (garde ? 'Tes livres sont conservés sur cet appareil jusqu’à ce que tu les supprimes.' : 'Tes livres sont conservés sur cet appareil. Pour que le navigateur ne les efface jamais de lui-même, ajoute l’application à l’écran d’accueil.') + poids : '') + ' Version 6';
 }
-let livres = [], tri = 'tous';
+let livres = [], tri = 'tous', place = 'biblio', ajoutEnCours = null;
+function onglet(p) { // Bibliothèque ou Explorer
+  if (p !== place) { place = p; $('#cherche').value = ''; $('#cherche').hidden = true; $('#b-cherche').setAttribute('aria-expanded', 'false'); scrollTo(0, 0); }
+  const ex = p === 'explorer', plein = livres.length > 0;
+  $('#titre-page').textContent = ex ? 'Explorer' : 'Bibliothèque'; $('#explorer').hidden = !ex; $('#vide').hidden = ex || plein; $('#mes-livres').hidden = ex || !plein; $('#pied').hidden = ex; $('#b-cherche').hidden = !ex && !plein;
+  document.querySelectorAll('[data-place]').forEach((b) => (b.dataset.place === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
+  ex ? explorer() : rayon();
+}
+document.querySelectorAll('[data-place]').forEach((b) => (b.onclick = () => { etat(''); onglet(b.dataset.place); }));
+function explorer() {
+  const q = simple($('#cherche').value), vus = CLASSIQUES.filter((c) => !q || simple(c.titre + ' ' + c.auteur).includes(q));
+  const ligne = (c) => {
+    const l = livres.find((x) => x.classique === c.id), b = el('button', { cl: 'bouton' + (l ? '' : ' fort'), 'aria-label': (l ? 'Ouvrir ' : 'Ajouter ') + c.titre, clic: () => (l ? ouvrirLivre(l.id) : prendre(c, b)) }, l ? 'Ouvrir' : 'Ajouter');
+    if (ajoutEnCours) b.disabled = true;
+    const m = el('span', { cl: 'dos', 'aria-hidden': 'true' }, (c.auteur.startsWith('Rec') ? 'Contes' : c.auteur).split(' ').pop()); m.style.background = teinte({ id: c.auteur });
+    return el('div', { cl: 'classique', role: 'listitem' }, m, el('div', {}, el('b', {}, c.titre), el('small', {}, c.auteur), el('small', {}, `${dureeMots(c.car / CPS)} · ${c.n} ${/^(ouest|moulin|horla|boule|becasse|lupin)/.test(c.id) ? 'récits' : 'chapitres'}`)), b);
+  };
+  $('#collection').replaceChildren(...RAYONS.flatMap((n) => { const l = vus.filter((c) => c.rayon === n); return l.length ? [el('h2', {}, n), el('div', { role: 'list' }, ...l.map(ligne))] : []; }));
+  if (!vus.length) $('#collection').append(el('p', { cl: 'rien' }, 'Aucun classique ne correspond. Tu peux importer un autre livre avec le bouton +.'));
+}
+async function prendre(c, b) {
+  if (ajoutEnCours) return; ajoutEnCours = c.id; b.disabled = true; b.textContent = '…';
+  try {
+    const chapitres = await lireClassique(c.id, (p) => (b.textContent = p + ' %'));
+    await ranger({ titre: c.titre, auteur: c.auteur, chapitres, type: 'Classique', classique: c.id }); livres = await B.tous('livres'); bulle(`« ${c.titre} » est dans ta bibliothèque.`);
+  } catch (e) { etat('Ajout impossible. ' + e.message); scrollTo(0, 0); }
+  ajoutEnCours = null; if (place === 'explorer' && !L) explorer();
+}
 const simple = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 const etape = (l) => (l.fini ? 'fini' : (l.lu || 0) > 0.002 || l.pos.c || l.pos.s ? 'cours' : 'neuf');
 function rayon() {
@@ -437,8 +464,8 @@ function rayon() {
   if (!vus.length && livres.length) $('#rayon').append(el('p', { cl: 'rien' }, q ? 'Aucun livre ne correspond à cette recherche.' : { neuf: 'Tous tes livres sont déjà commencés.', cours: 'Aucun livre en cours. Lance une lecture et tu la retrouveras ici.', fini: 'Aucun livre terminé pour l’instant.' }[tri]));
   document.querySelectorAll('[data-tri]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tri === tri)));
 }
-document.querySelectorAll('[data-tri]').forEach((b) => (b.onclick = () => { tri = b.dataset.tri; rayon(); })); $('#cherche').oninput = rayon;
-$('#b-cherche').onclick = () => { const c = $('#cherche'); c.hidden = !c.hidden; $('#b-cherche').setAttribute('aria-expanded', String(!c.hidden)); if (c.hidden) { c.value = ''; rayon(); } else c.focus(); };
+document.querySelectorAll('[data-tri]').forEach((b) => (b.onclick = () => { tri = b.dataset.tri; rayon(); })); $('#cherche').oninput = () => (place === 'explorer' ? explorer() : rayon());
+$('#b-cherche').onclick = () => { const c = $('#cherche'); c.hidden = !c.hidden; $('#b-cherche').setAttribute('aria-expanded', String(!c.hidden)); if (c.hidden) { c.value = ''; c.oninput(); } else c.focus(); };
 function feuilleLivre(l) {
   const garder = async (x) => { Object.assign(l, x); if (l.pos) pref.set('pos:' + l.id, { ...l.pos, vu: Date.now() }); await B.put('livres', l.id, l); fermerF(); biblio(); };
   const a = (t, f, cl = '') => el('button', { cl: 'bouton ' + cl, clic: f }, t), t = el('input', { cl: 'champ', id: 'n-t', value: l.titre });
@@ -457,9 +484,9 @@ function feuilleApparence() {
 document.querySelectorAll('[data-apparence]').forEach((b) => (b.onclick = feuilleApparence));
 const etat = (t) => { const e = $('#etat'); e.hidden = !t; e.textContent = t || ''; };
 const nouvelId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-async function ranger({ titre, auteur, chapitres, type }, fichier = null) {
+async function ranger({ titre, auteur, chapitres, type, classique }, fichier = null) {
   const id = nouvelId(); for (let c = 0; c < chapitres.length; c++) await B.put('chapitres', `${id}:${c}`, chapitres[c]);
-  await B.put('livres', id, { id, titre, auteur, genre: 'texte', type: type || (fichier ? typeDe(fichier.name) : 'Texte'), decoupe: 2, voix: pref.get('voix', null), ajout: Date.now(), pos: { c: 0, s: 0, t: 0 }, marques: [], chapitres: chapitres.map((c) => ({ titre: c.titre.slice(0, 140), car: c.blocs.reduce((a, b) => a + b.t.length, 0) })) });
+  await B.put('livres', id, { id, titre, auteur, genre: 'texte', ...(classique ? { classique } : {}), type: type || (fichier ? typeDe(fichier.name) : 'Texte'), decoupe: 2, voix: pref.get('voix', null), ajout: Date.now(), pos: { c: 0, s: 0, t: 0 }, marques: [], chapitres: chapitres.map((c) => ({ titre: c.titre.slice(0, 140), car: c.blocs.reduce((a, b) => a + b.t.length, 0) })) });
   if (fichier) await B.put('fichiers', id, { nom: fichier.name, blob: new Blob([await fichier.arrayBuffer()], { type: fichier.type }) }).catch(() => {}); // le livre reste lisible même si la copie ne tient pas
   return id;
 }
@@ -475,7 +502,7 @@ async function recevoir(fs) {
   const sons = fs.filter((f) => /^audio\//.test(f.type) || /\.(mp3|m4[ab]|ogg|wav)$/i.test(f.name)); const err = []; let id = null, n = 0;
   if (sons.length) try { id = await rangerAudio(sons); n++; } catch (e) { err.push(e.message); }
   for (const f of fs.filter((x) => !sons.includes(x))) { etat(`Lecture de « ${f.name} »…`); try { if (/\.avh$/i.test(f.name)) await importerAvh(f); else id = await ranger(await importer(f, etat), f); n++; } catch (e) { err.push(`« ${f.name} » : ${e.message}`); } }
-  etat(err.join(' ')); await biblio(); if (n === 1 && id && !err.length) { await ouvrirLivre(id); bulle(`Livre ajouté : ${joliDuree(L.duree)} d’écoute.`); }
+  etat(err.join(' ')); place = 'biblio'; await biblio(); if (n === 1 && id && !err.length) { await ouvrirLivre(id); bulle(`Livre ajouté : ${joliDuree(L.duree)} d’écoute.`); }
 }
 $('#fichier').onchange = (e) => { recevoir(e.target.files).finally(() => (e.target.value = '')); };
 $('#ouvrir').onclick = $('#ouvrir2').onclick = feuilleAjout;
