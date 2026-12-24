@@ -1,5 +1,5 @@
 // Fonctionnement hors connexion + en-têtes qui autorisent le calcul sur plusieurs cœurs
-const V = 'app-v7';
+const V = 'app-v8';
 const FICHIERS = ['./', 'index.html', 'style.css', 'app.js', 'base.js', 'texte.js', 'prononciation.js', 'voix.js', 'ajout.js', 'explorer.js', 'tts-worker.js', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png',
   ...['scan.esm.min.js', 'scan-worker.min.js', 'tesseract-core-simd-lstm.wasm.js', 'fra.traineddata.gz', 'literata.woff2', 'jszip.min.js', 'mammoth.browser.min.js', 'pdf.min.mjs', 'pdf.worker.min.mjs', 'lamejs.mjs', 'ort.wasm.min.mjs', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm', 'piper_phonemize.mjs', 'piper_phonemize.wasm', 'piper_phonemize.data']];
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(V).then((c) => c.addAll(FICHIERS.map((f) => new Request(f, { cache: 'reload' }))))); });

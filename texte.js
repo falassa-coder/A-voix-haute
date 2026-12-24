@@ -1,4 +1,4 @@
-import { corriger, corrigerPerso } from './prononciation.js?v=7';
+import { corriger, corrigerPerso } from './prononciation.js?v=8';
 // Import des livres et préparation du texte pour la voix.
 // Un chapitre = { titre, blocs: [{ t: texte, h: true si titre }] }
 const net = (s) => s.replace(/\u00ad|\u200b/g, '').replace(/[\s\u00a0\u202f]+/g, ' ').trim();
@@ -230,7 +230,7 @@ export async function importer(fichier, progres) {
     const o = await fichier.arrayBuffer(); let s;
     try { s = new TextDecoder('utf-8', { fatal: true }).decode(o); } catch (e) { s = new TextDecoder('windows-1252').decode(o); }
     r = { chapitres: texteBrut(s) };
-  } else if (ext === 'srt' || ext === 'vtt') { r = { chapitres: texteBrut((await import('./ajout.js?v=7')).nettoyerTranscription(await fichier.text())) };
+  } else if (ext === 'srt' || ext === 'vtt') { r = { chapitres: texteBrut((await import('./ajout.js?v=8')).nettoyerTranscription(await fichier.text())) };
   } else if (ext === 'html' || ext === 'htm') r = { chapitres: decouper(blocsHtml(new DOMParser().parseFromString(await fichier.text(), 'text/html').body), 'Texte') };
   else throw new Error(/^(azw3?|kfx|mobi)$/.test(ext) ? 'Les fichiers Kindle ne sont pas lisibles ici. Utilise une version EPUB sans protection.' : `Format .${ext} non pris en charge. Formats acceptés : EPUB, PDF, Word (.docx), TXT, MP3.`);
   if (!r.chapitres.length) throw new Error('Aucun texte trouvé dans ce fichier.');
@@ -259,11 +259,12 @@ export function aDire(t, mode = 'ia') { // 'ia' : toutes les corrections ; 'sys'
   let s = ' ' + t + ' ';
   s = s.replace(/[’‘ʼ]/g, "'").replace(/[«»“”"„]/g, ' ').replace(/\[\d+\]/g, ' ')
     .replace(/(^|\s)[—–-]\s+/g, ', ').replace(/\s[—–]\s?/g, ', ').replace(/…/g, '...')
-    .replace(/\bMM\.\s/g, 'messieurs ').replace(/\bM\.\s(?=\p{Lu})/gu, 'monsieur ').replace(/\bMme\b\.?/g, 'madame').replace(/\bMmes\b/g, 'mesdames').replace(/\bMlle\b\.?/g, 'mademoiselle')
+    .replace(/\bMM\.\s/g, 'messieurs ').replace(/\bS\. ?M\. (?=(?:le |la |l'|\p{Lu}))/gu, 'Sa Majesté ').replace(/\bM\.\s(?=\p{Lu}|(?:de|du|des|le|la|les|et)\s|[dl]')/gu, 'monsieur ').replace(/\bMme\b\.?/g, 'madame').replace(/\bMmes\b/g, 'mesdames').replace(/\bMlle\b\.?/g, 'mademoiselle')
     .replace(/\bDr\b\.?\s(?=\p{Lu})/gu, 'docteur ').replace(/\bMgr\b\.?/g, 'monseigneur').replace(/\bcf\./gi, 'confer').replace(/\betc\./g, 'et cetera.')
     .replace(/\bn[°º]\s?(?=\d)/gi, 'numéro ').replace(/§/g, 'paragraphe ').replace(/&/g, ' et ')
     .replace(/\bav\. J\.-C\./g, 'avant Jésus-Christ').replace(/\bapr?\. J\.-C\./g, 'après Jésus-Christ')
     .replace(/\b([IVX]{1,5})(?:e|ème|è)(?=[\s,.;:)])/g, (m, r) => (estRomain(r) && ORD[romain(r)]) || m)
+    .replace(/\b(\p{Lu}\p{Ll}+) Ier(?![\p{L}])/gu, '$1 premier').replace(/\b(\d{1,2})(?:e|ème)(?=[\s,.;:)])/g, (m, n) => ORD[+n] || m).replace(/\b(\d{1,2})\s?h(?=[\s,.;:!?)])(?!\s?\d)/g, '$1 heures')
     .replace(/\b(\d{1,2})\s?h\s?(\d{2})\b/g, (m, h, mn) => `${+h} heures ${+mn || ''}`)
     .replace(/(\d)[ \u00a0\u202f](?=\d{3}\b)/g, '$1')
     .replace(/\b(chapitre|livre|partie|tome|acte|scène|volume|article|titre)\s+([IVXLC]+)\b/gi, (m, a, r) => (r === r.toUpperCase() && estRomain(r) ? `${a} ${romain(r)}` : m))

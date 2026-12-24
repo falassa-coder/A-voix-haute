@@ -2,7 +2,7 @@
 import * as ort from './ort.wasm.min.mjs';
 import creerPhonemes from './piper_phonemize.mjs';
 import { Mp3Encoder } from './lamejs.mjs';
-import { voixParId, CACHE_VOIX } from './voix.js?v=7';
+import { voixParId, CACHE_VOIX } from './voix.js?v=8';
 
 ort.env.wasm.wasmPaths = new URL('./', self.location.href).href;
 ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 2) - 1)) : 1;

@@ -1,9 +1,9 @@
-import * as B from './base.js?v=7';
-import { importer, structurer, aDire, texteBrut } from './texte.js?v=7';
-import { CLASSIQUES, RAYONS, lireClassique } from './explorer.js?v=7';
-import { chargerPerso } from './prononciation.js?v=7';
-import * as A from './ajout.js?v=7';
-import { VOIX, voixParId, CACHE_VOIX } from './voix.js?v=7';
+import * as B from './base.js?v=8';
+import { importer, structurer, aDire, texteBrut } from './texte.js?v=8';
+import { CLASSIQUES, RAYONS, lireClassique } from './explorer.js?v=8';
+import { chargerPerso } from './prononciation.js?v=8';
+import * as A from './ajout.js?v=8';
+import { VOIX, voixParId, CACHE_VOIX } from './voix.js?v=8';
 
 const $ = (s) => document.querySelector(s);
 const el = (n, a = {}, ...e) => { const x = document.createElement(n); for (const k in a) k === 'clic' ? x.addEventListener('click', a[k]) : k === 'cl' ? (x.className = a[k]) : x.setAttribute(k, a[k]); x.append(...e.filter((y) => y != null && y !== false)); return x; };
@@ -37,7 +37,7 @@ const SILENCE = (() => { const n = 8000, b = new DataView(new ArrayBuffer(44 + n
 let ouvrier, nJob = 0; const attend = new Map(); let occupe = null, vitesseCalcul = pref.get('calcul', null);
 function envoyer(m) {
   if (!ouvrier) {
-    ouvrier = new Worker('./tts-worker.js?v=7', { type: 'module' });
+    ouvrier = new Worker('./tts-worker.js?v=8', { type: 'module' });
     ouvrier.onmessage = ({ data }) => {
       if (data.type === 'telechargement') return surTelechargement(data);
       const a = attend.get(data.id); if (!a) return; attend.delete(data.id);
@@ -65,13 +65,14 @@ function aFaire() {
 // Repère les passages préparés avec une ancienne prononciation
 const texteDit = (st, pt, mode) => st.phrases.slice(pt.de, pt.a).map((x) => aDire(x.t, mode).join(' ')).join('\n');
 const empreinte = (st, pt) => { let h = 7; for (const c of texteDit(st, pt)) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
+const st0 = (st, pt) => st.phrases.slice(pt.de, pt.a).some((x) => /(^|\s)M\. [dl]/.test(x.t));
 let anciens = [];
 function chercherAnciens() {
   anciens = []; if (!L || L.genre === 'audio' || !L.voix || sys()) return;
   const finS = /\b(plus|lu|pu|put|plut|lut|voulu|absolu|salut|tribu|dessus)\s*[.,;:!?]/i;
   S(0); for (let c = 0; c < chaps.length; c++) S(c).parties.forEach((pt, p) => {
     const k = cle(c, p), i = info.get(k); if (!i) return; const dit = texteDit(S(c), pt);
-    if (i.p === undefined ? dit !== texteDit(S(c), pt, 'brut') || (L.voix === 'siwis' && finS.test(dit)) : i.p !== empreinte(S(c), pt)) anciens.push(k);
+    if (i.p === undefined ? dit !== texteDit(S(c), pt, 'brut') || st0(S(c), pt) || (L.voix === 'siwis' && finS.test(dit)) : i.p !== empreinte(S(c), pt)) anciens.push(k);
   });
   $('#f-anciens').hidden = !anciens.length; $('#f-anciens-t').textContent = `${anciens.length} passage${anciens.length > 1 ? 's' : ''} déjà prêt${anciens.length > 1 ? 's ont' : ' a'} encore l’ancienne prononciation.`;
 }
@@ -465,7 +466,7 @@ async function biblio() {
   for (const l of ls) if (!l.type) { const f = l.genre === 'audio' ? null : await B.get('fichiers', l.id); l.type = l.genre === 'audio' ? 'Livre audio' : f ? typeDe(f.nom) : 'Texte'; await B.put('livres', l.id, l); }
   livres = ls; onglet(place);
   let garde = false, poids = ''; try { garde = await navigator.storage.persisted(); if (!garde && ls.length) garde = await navigator.storage.persist(); poids = ` Espace utilisé : ${octets((await navigator.storage.estimate()).usage)}.`; } catch (e) { /* facultatif */ }
-  $('#pied').textContent = (ls.length ? (garde ? 'Tes livres sont conservés sur cet appareil jusqu’à ce que tu les supprimes.' : 'Tes livres sont conservés sur cet appareil. Pour que le navigateur ne les efface jamais de lui-même, ajoute l’application à l’écran d’accueil.') + poids : '') + ' Version 7';
+  $('#pied').textContent = (ls.length ? (garde ? 'Tes livres sont conservés sur cet appareil jusqu’à ce que tu les supprimes.' : 'Tes livres sont conservés sur cet appareil. Pour que le navigateur ne les efface jamais de lui-même, ajoute l’application à l’écran d’accueil.') + poids : '') + ' Version 8';
 }
 let livres = [], tri = 'tous', place = 'biblio', ajoutEnCours = null;
 function onglet(p) { // Bibliothèque ou Explorer
