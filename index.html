@@ -14,7 +14,7 @@ window.apparence=function(){var m=l('mode2','sombre');h.dataset.theme=l('teinte'
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <svg hidden>
@@ -71,6 +71,7 @@ window.apparence=function(){var m=l('mode2','sombre');h.dataset.theme=l('teinte'
     <div class="fiche"><div id="f-couv"></div><div><strong id="f-duree"></strong><span id="f-duree2"></span></div></div>
     <div class="mesure"><div class="jauge"><span id="f-lu"></span></div><p id="f-lu-t"></p></div>
     <div class="mesure" id="f-audio"><div class="jauge vif"><span id="f-pret"></span></div><p id="f-pret-t"></p><button class="bouton" id="b-preparer">Préparer tout le livre</button></div>
+    <div class="mesure" id="f-anciens" hidden><p id="f-anciens-t"></p><button class="bouton" id="b-anciens">Les refaire</button></div>
     <div id="f-marques"></div>
     <h2>Chapitres</h2><div class="chapitres" id="f-chap"></div>
     <button class="bouton large" id="b-options">Gérer ce livre</button>
@@ -93,6 +94,6 @@ window.apparence=function(){var m=l('mode2','sombre');h.dataset.theme=l('teinte'
 <div id="bulle" role="status" hidden></div>
 <input type="file" id="fichier" multiple hidden accept=".epub,.pdf,.docx,.txt,.md,.html,.htm,.mp3,.m4a,.m4b,.ogg,.wav,.avh,.srt,.vtt,audio/*">
 <audio id="son" preload="auto"></audio>
-<script type="module" src="app.js?v=6"></script>
+<script type="module" src="app.js?v=7"></script>
 </body>
 </html>

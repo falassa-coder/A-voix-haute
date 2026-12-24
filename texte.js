@@ -1,3 +1,4 @@
+import { corriger, corrigerPerso } from './prononciation.js?v=7';
 // Import des livres et préparation du texte pour la voix.
 // Un chapitre = { titre, blocs: [{ t: texte, h: true si titre }] }
 const net = (s) => s.replace(/\u00ad|\u200b/g, '').replace(/[\s\u00a0\u202f]+/g, ' ').trim();
@@ -229,7 +230,7 @@ export async function importer(fichier, progres) {
     const o = await fichier.arrayBuffer(); let s;
     try { s = new TextDecoder('utf-8', { fatal: true }).decode(o); } catch (e) { s = new TextDecoder('windows-1252').decode(o); }
     r = { chapitres: texteBrut(s) };
-  } else if (ext === 'srt' || ext === 'vtt') { r = { chapitres: texteBrut((await import('./ajout.js?v=6')).nettoyerTranscription(await fichier.text())) };
+  } else if (ext === 'srt' || ext === 'vtt') { r = { chapitres: texteBrut((await import('./ajout.js?v=7')).nettoyerTranscription(await fichier.text())) };
   } else if (ext === 'html' || ext === 'htm') r = { chapitres: decouper(blocsHtml(new DOMParser().parseFromString(await fichier.text(), 'text/html').body), 'Texte') };
   else throw new Error(/^(azw3?|kfx|mobi)$/.test(ext) ? 'Les fichiers Kindle ne sont pas lisibles ici. Utilise une version EPUB sans protection.' : `Format .${ext} non pris en charge. Formats acceptés : EPUB, PDF, Word (.docx), TXT, MP3.`);
   if (!r.chapitres.length) throw new Error('Aucun texte trouvé dans ce fichier.');
@@ -254,7 +255,7 @@ const romain = (r) => { let n = 0; for (let i = 0; i < r.length; i++) { const a 
 const estRomain = (r) => /^(?=[IVXLC])(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/.test(r);
 const ORD = ['', 'premier', 'deuxième', 'troisième', 'quatrième', 'cinquième', 'sixième', 'septième', 'huitième', 'neuvième', 'dixième', 'onzième', 'douzième', 'treizième', 'quatorzième', 'quinzième', 'seizième', 'dix-septième', 'dix-huitième', 'dix-neuvième', 'vingtième', 'vingt et unième'];
 
-export function aDire(t) {
+export function aDire(t, mode = 'ia') { // 'ia' : toutes les corrections ; 'sys' : celles de l'utilisateur ; 'brut' : aucune
   let s = ' ' + t + ' ';
   s = s.replace(/[’‘ʼ]/g, "'").replace(/[«»“”"„]/g, ' ').replace(/\[\d+\]/g, ' ')
     .replace(/(^|\s)[—–-]\s+/g, ', ').replace(/\s[—–]\s?/g, ', ').replace(/…/g, '...')
@@ -271,6 +272,7 @@ export function aDire(t) {
     .replace(/[*_#|<>{}\\^~=]/g, ' ').replace(/https?:\/\/\S+/g, 'lien internet');
   s = net(s).replace(/^[,;:.\s]+/, '').replace(/\s+([,.])/g, '$1').replace(/,\s*,/g, ',').replace(/([!?.;:]),/g, '$1');
   if (!/[\p{L}\p{N}]/u.test(s)) return [];
+  s = mode === 'ia' ? corriger(s) : mode === 'sys' ? corrigerPerso(s) : s;
   if (!/[.!?;:,]$/.test(s)) s += '.';
   // une phrase trop longue est dite en plusieurs morceaux
   const out = []; let reste = s;

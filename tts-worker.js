@@ -2,7 +2,7 @@
 import * as ort from './ort.wasm.min.mjs';
 import creerPhonemes from './piper_phonemize.mjs';
 import { Mp3Encoder } from './lamejs.mjs';
-import { voixParId, CACHE_VOIX } from './voix.js?v=6';
+import { voixParId, CACHE_VOIX } from './voix.js?v=7';
 
 ort.env.wasm.wasmPaths = new URL('./', self.location.href).href;
 ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 2) - 1)) : 1;
@@ -78,7 +78,17 @@ async function phonemes(textes) {
   return out;
 }
 
+// Siwis ajoute un « s » à « plus », « lu » ou « pu » en fin de phrase : un souffle muet après la voyelle l'évite
+function sansS(ids, v) {
+  if (v.id !== 'siwis') return ids;
+  const M = charge.cfg.phoneme_id_map, n = (c) => (M[c] ? M[c][0] : -1), fins = '.,;:!?'.split('').map(n), out = [];
+  const q = ids.map((x, i) => [x, i]).filter(([x]) => x !== 0), apres = new Set();
+  q.forEach(([x], k) => { if (x !== n('y') || !q[k + 1] || !fins.includes(q[k + 1][0])) return; const p = q[k - 1] && q[k - 1][0] === n('ˈ') ? q[k - 2] : q[k - 1]; if (p && (p[0] === n('l') || p[0] === n('p'))) apres.add(q[k][1]); });
+  ids.forEach((x, i) => { out.push(x); if (apres.has(i)) out.push(0, n('h')); });
+  return out;
+}
 async function dire(ids, v) {
+  ids = sansS(ids, v);
   const c = charge.cfg.inference;
   const flux = {
     input: new ort.Tensor('int64', BigInt64Array.from(ids, BigInt), [1, ids.length]),

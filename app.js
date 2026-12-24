@@ -1,8 +1,9 @@
-import * as B from './base.js?v=6';
-import { importer, structurer, aDire, texteBrut } from './texte.js?v=6';
-import { CLASSIQUES, RAYONS, lireClassique } from './explorer.js?v=6';
-import * as A from './ajout.js?v=6';
-import { VOIX, voixParId, CACHE_VOIX } from './voix.js?v=6';
+import * as B from './base.js?v=7';
+import { importer, structurer, aDire, texteBrut } from './texte.js?v=7';
+import { CLASSIQUES, RAYONS, lireClassique } from './explorer.js?v=7';
+import { chargerPerso } from './prononciation.js?v=7';
+import * as A from './ajout.js?v=7';
+import { VOIX, voixParId, CACHE_VOIX } from './voix.js?v=7';
 
 const $ = (s) => document.querySelector(s);
 const el = (n, a = {}, ...e) => { const x = document.createElement(n); for (const k in a) k === 'clic' ? x.addEventListener('click', a[k]) : k === 'cl' ? (x.className = a[k]) : x.setAttribute(k, a[k]); x.append(...e.filter((y) => y != null && y !== false)); return x; };
@@ -36,7 +37,7 @@ const SILENCE = (() => { const n = 8000, b = new DataView(new ArrayBuffer(44 + n
 let ouvrier, nJob = 0; const attend = new Map(); let occupe = null, vitesseCalcul = pref.get('calcul', null);
 function envoyer(m) {
   if (!ouvrier) {
-    ouvrier = new Worker('./tts-worker.js?v=6', { type: 'module' });
+    ouvrier = new Worker('./tts-worker.js?v=7', { type: 'module' });
     ouvrier.onmessage = ({ data }) => {
       if (data.type === 'telechargement') return surTelechargement(data);
       const a = attend.get(data.id); if (!a) return; attend.delete(data.id);
@@ -61,14 +62,33 @@ function aFaire() {
   if (prep) { for (let c = prep.de; c < prep.a; c++) for (let p = 0; p < S(c).parties.length; p++) if (!info.has(cle(c, p))) return [c, p]; prep = null; veille(); bulle('Audio prêt : tu peux écouter hors connexion.'); }
   return null;
 }
+// Repère les passages préparés avec une ancienne prononciation
+const texteDit = (st, pt, mode) => st.phrases.slice(pt.de, pt.a).map((x) => aDire(x.t, mode).join(' ')).join('\n');
+const empreinte = (st, pt) => { let h = 7; for (const c of texteDit(st, pt)) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
+let anciens = [];
+function chercherAnciens() {
+  anciens = []; if (!L || L.genre === 'audio' || !L.voix || sys()) return;
+  const finS = /\b(plus|lu|pu|put|plut|lut|voulu|absolu|salut|tribu|dessus)\s*[.,;:!?]/i;
+  S(0); for (let c = 0; c < chaps.length; c++) S(c).parties.forEach((pt, p) => {
+    const k = cle(c, p), i = info.get(k); if (!i) return; const dit = texteDit(S(c), pt);
+    if (i.p === undefined ? dit !== texteDit(S(c), pt, 'brut') || (L.voix === 'siwis' && finS.test(dit)) : i.p !== empreinte(S(c), pt)) anciens.push(k);
+  });
+  $('#f-anciens').hidden = !anciens.length; $('#f-anciens-t').textContent = `${anciens.length} passage${anciens.length > 1 ? 's' : ''} déjà prêt${anciens.length > 1 ? 's ont' : ' a'} encore l’ancienne prononciation.`;
+}
+async function refaire(cles) { // efface ces passages, sauf celui en cours d'écoute ; ils seront préparés à nouveau
+  const o = cles.filter((k) => !(lecture && k === charge)); if (!o.length) return;
+  if (suivante && o.includes(suivante.k)) { URL.revokeObjectURL(suivante.url); suivante = null; }
+  if (o.includes(charge)) charge = null;
+  await B.oter(o); for (const k of o) info.delete(k); chercherAnciens(); majChapitres(); majTemps(); pomper();
+}
 async function pomper() {
   if (occupe || !L) return;
   const j = aFaire(); if (!j) { majAlerte(); return; }
   const [c, p] = j, k = cle(c, p), st = S(c), pt = st.parties[p];
-  occupe = k; majAlerte();
+  occupe = k; majAlerte(); const marque = empreinte(st, pt);
   try {
     const r = await envoyer({ type: 'synth', voix: k.split('|')[1], phrases: st.phrases.slice(pt.de, pt.a).map((x) => ({ dits: aDire(x.t), pause: x.pause })) });
-    const i = { duree: r.duree, reperes: r.reperes, taille: r.blob.size };
+    const i = { duree: r.duree, reperes: r.reperes, taille: r.blob.size, p: marque };
     vitesseCalcul = vitesseCalcul ? vitesseCalcul * 0.8 + (r.calcul / r.duree) * 0.2 : r.calcul / r.duree; pref.set('calcul', vitesseCalcul);
     if (await B.get('livres', k.split('|')[0])) await B.putAudio(k, r.blob, i);
     if (L && k.startsWith(L.id + '|')) { info.set(k, i); if (attente && k === cle(ici.c, ici.p)) demarrer(ici.p, null, true); else precharger(); majChapitres(); majTemps(); }
@@ -153,7 +173,7 @@ function parler() {
     if (j !== jeton) return;
     if (s >= ph.length) { if (ici.c + 1 >= chaps.length) { ici = { c: ici.c, p: 0, s: 0 }; L.fini = true; pause(); return bulle('Fin du livre.'); } const stop = minut && minut.chapitre; if (stop) { minut = null; majMinut(); } return changerChapitre(ici.c + 1, !stop); }
     marquerPhrase(s); ici.p = ph[s].partie; majTemps(); verifierMinut(); if (j !== jeton) return; if (Date.now() - derniereNote > 5000) noter();
-    const dits = aDire(ph[s].t); if (!dits.length) return suite(s + 1);
+    const dits = aDire(ph[s].t, 'sys'); if (!dits.length) return suite(s + 1);
     const u = new SpeechSynthesisUtterance(dits.join(' ')); const v = paroles.find((x) => 'sys:' + x.voiceURI === L.voix);
     if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'fr-FR'; u.rate = vitesse;
     const debut = performance.now(), lettres = dits.join(' ').length;
@@ -309,7 +329,7 @@ async function ouvrirLivre(id, jouer = false) {
   L = l; ici = { c: l.pos.c, p: 0, s: l.pos.s }; ici.p = partieDe(ici.s); lecture = attente = false;
   $('#biblio').hidden = true; $('#lecteur').hidden = false; $('#l-titre').textContent = l.titre; document.title = l.titre;
   if (location.hash !== '#' + id) history.pushState(null, '', '#' + id);
-  bascule = null; construireCote(); afficherTexte(); majChapitres(); majReglages(); majBouton(); majMinut(); majTemps(); vue(l.vu && (l.pos.c || l.pos.s || l.pos.t) ? 'texte' : 'livre'); if (jouer) { if (!L.voix || sys()) { son.loop = false; son.pause(); } lire(); }
+  bascule = null; construireCote(); afficherTexte(); majChapitres(); majReglages(); majBouton(); majMinut(); majTemps(); $('#f-anciens').hidden = true; setTimeout(chercherAnciens, 600); vue(l.vu && (l.pos.c || l.pos.s || l.pos.t) ? 'texte' : 'livre'); if (jouer) { if (!L.voix || sys()) { son.loop = false; son.pause(); } lire(); }
 }
 function fermerLivre() { if (!L) return; pause(); annuler(); bascule = null; prep = null; veille(); if (suivante) { URL.revokeObjectURL(suivante.url); suivante = null; } son.removeAttribute('src'); charge = null; L = null; }
 function majReglages() { const v = L.genre === 'audio' ? null : L.voix; $('#b-voix').hidden = L.genre === 'audio'; $('#b-voix').textContent = !v ? 'Choisir une voix' : 'Voix : ' + (sys() ? ((paroles.find((x) => 'sys:' + x.voiceURI === v) || {}).name || 'appareil').replace(/^Microsoft |\s*Online.*$/g, '') : voixParId(v).nom); $('#b-vitesse').textContent = String(vitesse).replace('.', ',') + '×'; }
@@ -320,6 +340,29 @@ const fermerF = () => $('#d').close();
 $('#d-fermer').onclick = fermerF; $('#d').addEventListener('click', (e) => { if (e.target === $('#d')) fermerF(); });
 $('#d').addEventListener('close', () => { essaiSon.pause(); if ('speechSynthesis' in window && !lecture) speechSynthesis.cancel(); });
 
+const persos = () => pref.get('prononciation', {}); chargerPerso(persos());
+$('#b-anciens').onclick = () => { const n = anciens.length; refaire([...anciens]).then(() => bulle(`${n} passage${n > 1 ? 's' : ''} à refaire. Lance la lecture ou la préparation.`)); };
+function feuillePrononciation(mot = '', dit = '') {
+  const m = el('input', { cl: 'champ', id: 'p-m', value: mot, placeholder: 'Exemple : Koulikoro', autocapitalize: 'off' }), d = el('input', { cl: 'champ', id: 'p-d', value: dit, placeholder: 'Exemple : coulicoro', autocapitalize: 'off' }), o = persos();
+  const voixEssai = !L.voix || sys() ? null : L.voix;
+  const ecouter = el('button', { cl: 'bouton', clic: async () => {
+    const t = (d.value || m.value).trim(); if (!t) return bulle('Écris d’abord un mot.');
+    if (lecture) pause(); if (!voixEssai) { if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(t); const v = paroles.find((x) => 'sys:' + x.voiceURI === L.voix); if (v) u.voice = v; u.lang = v ? v.lang : 'fr-FR'; speechSynthesis.speak(u); } return; }
+    annuler(); ecouter.disabled = true; essaiSon.src = SILENCE; essaiSon.play().catch(() => {});
+    try { const r = await envoyer({ type: 'synth', voix: voixEssai, phrases: [{ dits: d.value.trim() ? [t + '.'] : aDire(t), pause: 0.2 }] }); if ($('#d').open) { essaiSon.src = URL.createObjectURL(r.blob); essaiSon.play().catch(() => {}); } } catch (e) { bulle('Essai impossible.'); }
+    ecouter.disabled = false; pomper();
+  } }, 'Écouter');
+  const garder = async (x) => {
+    const avant = new Set(anciens); pref.set('prononciation', x); chargerPerso(x); chercherAnciens();
+    const o2 = anciens.filter((k) => !avant.has(k)); feuillePrononciation(); await refaire(o2); return o2.length;
+  };
+  const ok = el('button', { cl: 'bouton fort', clic: async () => {
+    const a = m.value.trim().toLowerCase(), b = d.value.trim(); if (!/^\p{L}+(-\p{L}+)*$/u.test(a) || !/\p{L}/u.test(b)) return bulle('Écris un seul mot, puis comment il se dit.');
+    const n = await garder({ ...persos(), [a]: b }); bulle(n ? `Enregistré. ${n} passage${n > 1 ? 's' : ''} de ce livre sera refait.`.replace('passages de ce livre sera refait', 'passages de ce livre seront refaits') : 'Enregistré.');
+  } }, 'Enregistrer');
+  feuille('Prononciation', 'prononciation', el('p', {}, 'Écris le mot, puis comme il se dit, avec des lettres simples. La correction vaut pour tous tes livres.'), el('label', { for: 'p-m' }, 'Mot mal lu'), m, el('label', { for: 'p-d' }, 'Il se dit'), d, el('div', { cl: 'actions' }, ok, ecouter),
+    Object.keys(o).length ? el('h3', {}, 'Tes corrections') : null, ...Object.entries(o).map(([a, b]) => el('div', { cl: 'marque' }, el('button', { clic: () => feuillePrononciation(a, b) }, el('span', {}, a), el('small', {}, b)), el('button', { cl: 'lien', clic: () => { const x = persos(); delete x[a]; garder(x); } }, 'Retirer'))));
+}
 const essaiSon = new Audio(); const PHRASE = 'Bonjour ! Je vais te lire ce livre, installe-toi confortablement.';
 async function ecouterVoix(id, b) {
   if (lecture) pause(); annuler(); b.disabled = true; const t = b.textContent; b.textContent = 'Un instant…';
@@ -341,7 +384,7 @@ async function choisirVoix(v) {
     if (bascule !== v || L !== livre) return; bascule = null;
   }
   const joue = jouait || lecture; if (lecture) pause();
-  annuler(); prep = null; veille(); L.voix = v; charge = null; if (suivante) { URL.revokeObjectURL(suivante.url); suivante = null; } ici.p = partieDe(ici.s); pref.set('voix', v);
+  annuler(); prep = null; veille(); L.voix = v; charge = null; if (suivante) { URL.revokeObjectURL(suivante.url); suivante = null; } ici.p = partieDe(ici.s); pref.set('voix', v); setTimeout(chercherAnciens, 300);
   majReglages(); majChapitres(); majTemps(); majAlerte(); noter(); if (joue) lire(); else { if (son.loop) { son.loop = false; son.pause(); } bulle('Voix choisie.'); }
 }
 async function feuilleVoix(apres = false) {
@@ -355,6 +398,7 @@ async function feuilleVoix(apres = false) {
   feuille('Voix', 'voix',
     el('h3', {}, 'Pour écouter partout, écran verrouillé compris'), el('p', {}, 'Voix gratuites, fabriquées sur ton appareil. Le premier usage télécharge la voix.'),
     ...VOIX.map((v) => ligne(v.nom, `${v.genre} · ${v.note} · ${gardees.has(v.urls[0]) ? 'Téléchargée' : v.mo + ' Mo'}`, v.id, (b) => ecouterVoix(v.id, b), v.id)),
+    el('button', { cl: 'bouton large espace', clic: () => feuillePrononciation() }, 'Corriger une prononciation'),
     el('h3', {}, 'Voix de cet appareil, écran allumé'), el('p', {}, fr.length ? 'Démarrage immédiat, mais la lecture s’arrête en général quand l’écran se verrouille.' : 'Aucune voix française trouvée ici. Sur PC, le navigateur Edge en propose de très naturelles.'),
     ...fr.map((v) => ligne(propre(v.name), v.lang + (v.localService ? '' : ' · connexion nécessaire'), 'sys:' + v.voiceURI, () => parles(v))), sel);
 }
@@ -421,7 +465,7 @@ async function biblio() {
   for (const l of ls) if (!l.type) { const f = l.genre === 'audio' ? null : await B.get('fichiers', l.id); l.type = l.genre === 'audio' ? 'Livre audio' : f ? typeDe(f.nom) : 'Texte'; await B.put('livres', l.id, l); }
   livres = ls; onglet(place);
   let garde = false, poids = ''; try { garde = await navigator.storage.persisted(); if (!garde && ls.length) garde = await navigator.storage.persist(); poids = ` Espace utilisé : ${octets((await navigator.storage.estimate()).usage)}.`; } catch (e) { /* facultatif */ }
-  $('#pied').textContent = (ls.length ? (garde ? 'Tes livres sont conservés sur cet appareil jusqu’à ce que tu les supprimes.' : 'Tes livres sont conservés sur cet appareil. Pour que le navigateur ne les efface jamais de lui-même, ajoute l’application à l’écran d’accueil.') + poids : '') + ' Version 6';
+  $('#pied').textContent = (ls.length ? (garde ? 'Tes livres sont conservés sur cet appareil jusqu’à ce que tu les supprimes.' : 'Tes livres sont conservés sur cet appareil. Pour que le navigateur ne les efface jamais de lui-même, ajoute l’application à l’écran d’accueil.') + poids : '') + ' Version 7';
 }
 let livres = [], tri = 'tous', place = 'biblio', ajoutEnCours = null;
 function onglet(p) { // Bibliothèque ou Explorer

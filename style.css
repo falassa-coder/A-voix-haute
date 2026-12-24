@@ -88,3 +88,4 @@ dialog{border:0;padding:0;background:var(--papier);color:inherit;width:min(520px
 /* menu d'ajout, tri */
 .liste{display:grid}.choix{display:flex;gap:16px;align-items:center;text-align:left;min-height:64px;padding:8px 4px;border-bottom:1px solid var(--trait)}.choix:last-child{border:0}.choix:hover{background:color-mix(in srgb,var(--accent) 8%,transparent)}.choix svg{width:26px;height:26px;color:var(--accent)}.choix b,.choix small{display:block}.choix small{color:var(--doux);font-size:14px}
 a.lien{display:inline-flex;align-items:center}
+.espace{margin-top:16px}
